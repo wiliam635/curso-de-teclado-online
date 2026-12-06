@@ -1,2 +1,5 @@
 .webpanel { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; overflow: auto; padding: 30px 20px; background: var(--bg); color: var(--text); }
 .webpanel textarea { width: 100%; height: 40vh; font: 13px monospace; -webkit-user-select: text; }
+.webpanel input[type=url], .webpanel input[type=text] { width: 100%; height: 44px; padding: 0 12px; margin: 6px 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.webpanel p { margin: 12px 0 6px; line-height: 1.4; }
+.webpanel a { color: var(--primary); }

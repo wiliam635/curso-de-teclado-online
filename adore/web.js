@@ -15,16 +15,62 @@
     document.body.appendChild(box);
     return box;
   }
+  // Lê a página de uma cifra (HTML) e devolve { title, artist, key, text }
+  function parsePage(html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var pres = doc.querySelectorAll('pre'), pre = null, size = 0, i, n;
+    for (i = 0; i < pres.length; i++) {
+      n = pres[i].textContent.length;
+      if (n > size) { size = n; pre = pres[i]; }
+    }
+    if (!pre) return null;
+    var text;
+    if (pre.children.length > 1) { // cada linha é um <span>: o texto puro juntaria tudo
+      var lines = [];
+      for (i = 0; i < pre.children.length; i++) {
+        var label = pre.children[i].querySelector && pre.children[i].querySelector('.song-section-label');
+        lines.push((label ? label.textContent : pre.children[i].textContent).replace(/ /g, ' ').replace(/\s+$/, ''));
+      }
+      text = lines.join('\n');
+    } else text = pre.textContent;
+    var h1 = doc.querySelector('h1'), meta = doc.querySelector('.song-meta');
+    var artist = doc.querySelector('.song-profile p');
+    var key = meta && /Tom:\s*([A-G][#b]?m?)/.exec(meta.textContent);
+    var title = (h1 ? h1.textContent : (doc.title || '')).replace(/\s*[–-]\s*Cifra.*$/i, '').trim();
+    return { title: title, artist: artist ? artist.textContent.trim() : '', key: key ? key[1] : '', text: text };
+  }
+  function importLink(url, box) {
+    var status = box.querySelector('[data-web=status]');
+    if (!/^https?:\/\/\S+$/i.test(url)) { status.textContent = 'Cole um endereço que comece com http.'; return; }
+    status.textContent = 'Buscando a cifra…';
+    fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('http');
+      return r.text();
+    }).then(function (html) {
+      var song = parsePage(html);
+      if (!song || !song.text.trim()) { status.textContent = 'Não encontrei uma cifra nessa página. Copie o texto e cole abaixo.'; return; }
+      document.body.removeChild(box);
+      window.App.importSong(song.title, song.text, song.artist, song.key);
+    }, function () {
+      status.textContent = 'Este site não permite ler a cifra direto pelo link. Copie o texto da página e cole abaixo.';
+    });
+  }
   function importPanel() {
-    var box = panel('Importar', '<p>Abra a cifra no site (por exemplo, louvorescifrados.com.br), selecione todo o texto da página, copie e cole aqui. O cabeçalho e o rodapé do site são removidos. Também serve para backups.</p><textarea></textarea>' +
-      '<button class="btn block" data-web="ok">Importar texto colado</button><p>Ou escolha um arquivo:</p><input type="file">');
+    var box = panel('Importar cifra', '<p>Cole o <b>link</b> da cifra (ex.: louvorescifrados.com.br):</p>' +
+      '<input type="url" data-web="link" placeholder="https://" autocapitalize="off" autocorrect="off">' +
+      '<button class="btn block" data-web="go">Puxar do link</button><p data-web="status"></p>' +
+      '<p>Ou cole o texto da cifra, ou de um backup:</p><textarea></textarea>' +
+      '<button class="btn block" data-web="ok">Importar texto colado</button>' +
+      '<p><a href="https://www.google.com/search?q=cifra" target="_blank" rel="noopener">Procurar uma cifra no Google</a> (abre em outra aba; depois volte e cole o link)</p>' +
+      '<p>Arquivo:</p><input type="file">');
     function run(text, name) {
       if (!text.trim()) return;
       document.body.removeChild(box);
       window.App.importText(text, name);
     }
+    box.querySelector('[data-web=go]').onclick = function () { importLink(box.querySelector('[data-web=link]').value.trim(), box); };
     box.querySelector('[data-web=ok]').onclick = function () { run(box.querySelector('textarea').value, 'colado.txt'); };
-    box.querySelector('input').onchange = function () {
+    box.querySelector('input[type=file]').onchange = function () {
       var file = this.files[0], reader = new FileReader();
       if (!file) return;
       reader.onload = function () { run(String(reader.result), file.name); };
@@ -41,10 +87,10 @@
   document.addEventListener('click', function (e) {
     var el = e.target.closest && e.target.closest('[data-act]');
     var act = el && el.getAttribute('data-act');
-    if (act !== 'import' && act !== 'export') return;
+    if (act !== 'import' && act !== 'export' && act !== 'web') return;
     e.stopPropagation();
     e.preventDefault();
-    if (act === 'import') importPanel(); else exportPanel();
+    if (act === 'export') exportPanel(); else importPanel();
   }, true);
 
   // o botão de PDF não existe aqui: vira "Colar cifra"
