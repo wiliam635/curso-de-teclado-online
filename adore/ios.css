@@ -21,3 +21,4 @@
 .tabs > * + * { margin-left: 6px; }
 .voice > * + * { margin-top: 28px; }
 .voice .ask > * + * { margin-left: 10px; }
+.swatch > * + * { margin-left: 6px; }

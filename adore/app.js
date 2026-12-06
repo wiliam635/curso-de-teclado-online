@@ -56,7 +56,7 @@
       text: '[Intro]\nC  G/B  Am7  F7M\n\n[Verso]\nC                      Am7\nToque num acorde para ver o desenho\nF7M                    G4  G\nUse os botões de tom e de letra\n\n[Refrão]\nC           G/B         Am7\nAperte o play e a tela rola sozinha\nF7M            G             C\nSuas mãos ficam livres para tocar'
     }
   ];
-  var DEFAULTS = { dark: false, font: 14, instrument: 'teclado', keepAwake: true, pdfWidth: '34' };
+  var DEFAULTS = { dark: false, font: 14, instrument: 'teclado', keepAwake: true, pdfWidth: '34', theme: 'vinho', themeMain: '#6e1e3a', themeAccent: '#e0ac45' };
 
   function cleanSong(s) {
     if (!s || typeof s.title !== 'string' || typeof s.text !== 'string') return null;
@@ -167,9 +167,71 @@
     if (s) s.scrollTop = v.top || 0;
   }
 
+  /* ---------- Cores do tema ---------- */
+  var THEMES = [
+    ['vinho', 'Vinho e dourado', '#6e1e3a', '#e0ac45'], ['azul', 'Azul', '#1f4e8c', '#ffc857'],
+    ['verde', 'Verde', '#1d6a4b', '#f2c14e'], ['grafite', 'Grafite', '#3a3f47', '#ffb703'],
+    ['roxo', 'Roxo', '#5b2a86', '#f4c95d'], ['laranja', 'Laranja', '#b5471b', '#ffd166']
+  ];
+  function hexRgb(h) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(h || ''));
+    if (!m) return null;
+    var n = parseInt(m[1], 16);
+    return [n >> 16, (n >> 8) & 255, n & 255];
+  }
+  function mix(hex, to, amount) { // amount = quanto da cor "to" entra na mistura
+    var a = hexRgb(hex), b = hexRgb(to);
+    return '#' + [0, 1, 2].map(function (i) {
+      return ('0' + Math.round(a[i] * (1 - amount) + b[i] * amount).toString(16)).slice(-2);
+    }).join('');
+  }
+  /** Gera todas as cores a partir da cor principal e do destaque. */
+  function palette(main, accent, dark) {
+    var W = '#ffffff', K = '#000000';
+    if (!dark) return {
+      '--bg': mix(main, W, .94), '--surface': mix(main, W, .985), '--soft': mix(main, W, .88), '--line': mix(main, W, .8),
+      '--text': mix(main, K, .75), '--ink': mix(main, K, .75), '--muted': mix(main, '#808080', .55),
+      '--primary': main, '--primary-soft': mix(main, W, .85), '--on-primary': '#ffffff',
+      '--gold': accent, '--gold-text': mix(accent, K, .45),
+      '--nav-bg': main, '--nav-text': mix(main, W, .75), '--nav-on': accent
+    };
+    return {
+      '--bg': mix(main, K, .82), '--surface': mix(main, K, .72), '--soft': mix(main, K, .58), '--line': mix(main, K, .42),
+      '--text': mix(main, W, .93), '--ink': mix(main, W, .93), '--muted': mix(main, W, .65),
+      '--primary': accent, '--primary-soft': mix(accent, K, .72), '--on-primary': mix(main, K, .7),
+      '--gold-text': accent, '--nav-bg': mix(main, K, .55), '--nav-text': mix(main, W, .7), '--nav-on': accent
+    };
+  }
+  function themeColors() {
+    var st = data.settings, found = THEMES.filter(function (t) { return t[0] === st.theme; })[0];
+    var main = found ? found[2] : st.themeMain, accent = found ? found[3] : st.themeAccent;
+    if (!hexRgb(main) || !hexRgb(accent)) { main = THEMES[0][2]; accent = THEMES[0][3]; }
+    return { main: main, accent: accent, custom: !found || st.theme !== 'vinho' };
+  }
   function applyTheme() {
-    document.body.classList.toggle('dark', !!data.settings.dark);
-    if (native) native.setTheme(!!data.settings.dark, !/^(search|edit)$/.test(current().name));
+    var dark = !!data.settings.dark, c = themeColors(), style = document.body.style, bars = null;
+    document.body.classList.toggle('dark', dark);
+    ['--bg', '--surface', '--soft', '--line', '--text', '--ink', '--muted', '--primary', '--primary-soft', '--on-primary',
+      '--gold', '--gold-text', '--nav-bg', '--nav-text', '--nav-on'].forEach(function (k) { style.removeProperty(k); });
+    if (c.custom) {
+      var p = palette(c.main, c.accent, dark);
+      Object.keys(p).forEach(function (k) { style.setProperty(k, p[k]); });
+      bars = p;
+    }
+    if (native) {
+      var top = !/^(search|edit)$/.test(current().name);
+      if (native.setBarColors) native.setBarColors(bars ? bars['--bg'] : '', bars ? bars['--surface'] : '', bars ? bars['--nav-bg'] : '');
+      native.setTheme(dark, top);
+    }
+  }
+  function themeCard(st) {
+    return '<div class="card"><h2>Cores do tema</h2><div class="swatches">' + THEMES.map(function (t) {
+      return '<button class="swatch' + (st.theme === t[0] ? ' on' : '') + '" data-act="theme" data-id="' + t[0] + '" aria-label="' + t[1] +
+        '"><i style="background:' + t[2] + '"></i><i style="background:' + t[3] + '"></i><span>' + t[1] + '</span></button>';
+    }).join('') + '<button class="swatch' + (st.theme === 'custom' ? ' on' : '') + '" data-act="theme" data-id="custom" aria-label="Personalizada"><i style="background:' +
+      esc(st.themeMain) + '"></i><i style="background:' + esc(st.themeAccent) + '"></i><span>Personalizada</span></button></div>' +
+      '<div class="cols"><label class="field">Cor principal<input type="color" data-color="themeMain" value="' + esc(st.themeMain) + '"></label>' +
+      '<label class="field">Destaque<input type="color" data-color="themeAccent" value="' + esc(st.themeAccent) + '"></label></div></div>';
   }
 
   function songItem(s, extra) {
@@ -299,6 +361,7 @@
       '<button class="iconbtn big-t" data-act="font" data-i="1" aria-label="Aumentar letra">T</button>' +
       '<button class="iconbtn" id="playbtn" data-act="scroll" aria-label="Rolagem automática">' + icon('play') + '</button>' +
       '<button class="speed" data-act="speed" aria-label="Velocidade da rolagem">' + s.speed + 'x</button>' +
+      '<button class="pillbtn' + (s.simple ? ' on' : '') + '" data-act="simple-bar" aria-pressed="' + !!s.simple + '" aria-label="Simplificar acordes">' + (s.simple ? 'Acordes completos' : 'Simplificar') + '</button>' +
       '<button class="iconbtn' + (data.settings.dark ? ' on' : '') + '" data-act="dark" aria-label="Modo escuro">' + icon('moon') + '</button></div></div>' +
       '<div class="scroll" id="songscroll"><div class="page songpage">' +
       '<div class="songtop songnav-extra"><button class="btn" data-act="back">' + icon('back') + 'Voltar</button><span class="grow"></span>' +
@@ -324,8 +387,12 @@
       var m = /^([(\[|]*)(.*?)([\])|,;]*)$/.exec(tok);
       var core = m[2], post = m[3];
       while (post.charAt(0) === ')' && core.split('(').length > core.split(')').length) { core += ')'; post = post.slice(1); }
-      if (!Core.isChord(core)) return esc(tok);
-      return esc(m[1]) + '<span class="chord" data-act="chord" data-id="' + esc(core) + '">' + esc(core) + '</span>' + esc(post);
+      if (/^\s*$/.test(tok)) return esc(tok);
+      // largura fixa em colunas: o negrito pode ser mais largo, mas nunca empurra o resto da linha
+      var inner = Core.isChord(core)
+        ? esc(m[1]) + '<span class="chord" data-act="chord" data-id="' + esc(core) + '">' + esc(core) + '</span>' + esc(post)
+        : esc(tok);
+      return '<span class="cw" style="width:' + tok.length + 'ch"><b>' + inner + '</b></span>';
     }).join('');
   }
 
@@ -479,6 +546,7 @@
       '<label class="field">Diagrama dos acordes<select data-set="instrument">' + INSTRUMENTS.map(function (i) {
         return '<option value="' + i[0] + '"' + (st.instrument === i[0] ? ' selected' : '') + '>' + i[1] + '</option>';
       }).join('') + '</select></label></div>' +
+      themeCard(st) +
       '<div class="card"><h2>Backup</h2><p>Suas cifras ficam neste aparelho. Exporte um arquivo para guardar ou levar para outro celular.</p>' +
       '<button class="btn block" data-act="export">Exportar tudo</button><button class="btn soft block" data-act="import">Importar backup, TXT ou PDF</button></div>' +
       '<div class="card"><h2>Pedal Bluetooth</h2><p>Pareie o pedal nas configurações do Android. Na cifra: setas para cima/baixo ou Page Up/Down rolam a página; setas laterais trocam de música; Espaço ou Enter liga a rolagem automática.</p></div>' +
@@ -488,6 +556,16 @@
         st[el.dataset.set] = el.type === 'checkbox' ? el.checked : el.value;
         save();
         applyTheme();
+      });
+    });
+    screenEl.querySelectorAll('[data-color]').forEach(function (el) {
+      el.addEventListener('input', function () {
+        if (!hexRgb(el.value)) return;
+        st[el.dataset.color] = el.value;
+        st.theme = 'custom';
+        save();
+        applyTheme();
+        screenEl.querySelectorAll('.swatch').forEach(function (b) { b.classList.toggle('on', b.dataset.id === 'custom'); });
       });
     });
   };
@@ -890,6 +968,12 @@
     capo: function (el) {
       var s = songContext().song;
       s.capo = Math.min(11, Math.max(0, s.capo + +el.dataset.i)); save(); redraw(); songMenu();
+    },
+    'simple-bar': function () { var s = songContext().song; s.simple = !s.simple; save(); redraw(); },
+    theme: function (el) {
+      var id = el.dataset.id, t = THEMES.filter(function (x) { return x[0] === id; })[0];
+      if (t) { data.settings.themeMain = t[2]; data.settings.themeAccent = t[3]; }
+      data.settings.theme = id; save(); applyTheme(); render();
     },
     simple: function () { var s = songContext().song; s.simple = !s.simple; save(); redraw(); songMenu(); },
     stage: function () { closeSheet(); setStage(!document.body.classList.contains('stage')); redraw(); },

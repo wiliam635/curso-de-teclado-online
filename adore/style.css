@@ -34,12 +34,11 @@ body.stage #nav, body.stage .brandbar, body.stage .songnav-extra, body.typing #n
 /* Marca */
 .brand { display: flex; flex-direction: column; align-items: center; line-height: 1; }
 .brand svg { width: 78px; height: 85px; stroke: none; margin-bottom: 10px; }
-.brand .pick { fill: #6e1e3a; }
-.brand .note { fill: #e0ac45; }
-.brand .stem { fill: none; stroke: #e0ac45; stroke-width: 3.5; }
-body.dark .brand .pick { fill: #e7b857; }
-body.dark .brand .note { fill: #3a1423; }
-body.dark .brand .stem { stroke: #3a1423; }
+.brand .pick { fill: var(--primary); }
+.brand .note { fill: var(--gold); }
+.brand .stem { fill: none; stroke: var(--gold); stroke-width: 3.5; }
+body.dark .brand .note { fill: var(--nav-bg); }
+body.dark .brand .stem { stroke: var(--nav-bg); }
 .brand .words { display: flex; flex-direction: column; align-items: center; }
 .brand strong { font-family: Georgia, 'Noto Serif', serif; font-size: 40px; font-weight: 400; color: var(--ink); }
 .brand small { font-size: 14px; letter-spacing: 7px; margin: 4px -7px 0 0; color: var(--gold-text); }
@@ -98,6 +97,8 @@ h1 { font-size: 22px; letter-spacing: -.4px; margin-bottom: 14px; }
 .fontval { font-size: 12px; min-width: 18px; text-align: center; font-weight: 600; }
 .speed { height: 36px; min-width: 42px; border-radius: 20px; background: var(--soft); font-weight: 700; font-size: 13px; }
 .toolbar .iconbtn { width: 34px; height: 34px; }
+.pillbtn { height: 34px; padding: 0 12px; border-radius: 17px; background: var(--soft); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.pillbtn.on { background: var(--primary); color: var(--on-primary); }
 .toolbar .small-t { font-size: 13px; font-family: serif; font-weight: 700; }
 .toolbar .big-t { font-size: 19px; font-family: serif; font-weight: 700; }
 .songpage { padding: 16px 16px 45vh; }
@@ -120,7 +121,9 @@ body.dark .dots i { filter: brightness(1.4); }
 .chart .block { display: flex; flex-wrap: wrap; align-items: flex-end; }
 .chart .seg { display: block; max-width: 100%; }
 .chart .line { display: block; white-space: pre; overflow: hidden; min-height: 1.55em; }
-.chart .chords { color: var(--primary); font-weight: 700; }
+.chart .chords { color: var(--primary); font-weight: 400; overflow: visible; }
+.chart .cw { display: inline-block; white-space: pre; vertical-align: top; }
+.chart .cw b { font-weight: 900; }
 .chart .chord { cursor: pointer; }
 .chart .gap { height: .9em; }
 .chart .block { margin-bottom: 2px; }
@@ -168,3 +171,11 @@ label.field textarea { font-family: 'Roboto Mono', 'Droid Sans Mono', ui-monospa
 .voice .close { color: #ecd3da; text-decoration: underline; padding: 12px; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(224, 172, 69, .6); } 100% { box-shadow: 0 0 0 28px rgba(224, 172, 69, 0); } }
 #toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-h) + 20px); z-index: 30; background: #3a1423; color: #fff3da; border: 1px solid #e0ac45; padding: 12px 18px; border-radius: 12px; font-size: 13.5px; width: max-content; max-width: 90%; text-align: center; box-shadow: var(--shadow); }
+
+/* Cores do tema */
+.swatches { display: flex; flex-wrap: wrap; margin: 10px 0 6px; }
+.swatch { margin: 0 8px 8px 0; display: flex; align-items: center; gap: 6px; padding: 6px 10px 6px 6px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); font-size: 13px; }
+.swatch.on { border-color: var(--primary); font-weight: 700; }
+.swatch i { width: 18px; height: 18px; border-radius: 50%; display: inline-block; }
+.swatch i + i { margin-left: -10px; }
+input[type=color] { width: 100%; height: 42px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
