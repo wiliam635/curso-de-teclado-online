@@ -593,8 +593,9 @@
     try { d = JSON.parse(text); } catch (e) { d = null; }
     if (!d || d.app !== 'adorechords') {
       if (/^\s*\{\s*"/.test(text)) { toast('Este arquivo não é um backup do Adore Chords.'); return; }
-      var song = Core.textSong(name, text);
-      openImported(song.title, song.text, song.artist, song.key);
+      var fromSite = Core.siteText(text);
+      var song = fromSite && fromSite.text.trim() ? fromSite : Core.textSong(name, text);
+      openImported(song.title || String(name || '').replace(/\.[a-z0-9]{1,5}$/i, ''), song.text, song.artist, song.key);
       return;
     }
     var songs = (Array.isArray(d.songs) ? d.songs : []).map(cleanSong).filter(Boolean);
@@ -640,6 +641,10 @@
 
   function openImported(title, text, artist, knownKey) {
     closeSheet();
+    var site = Core.siteText(text);
+    if (site && site.text.trim()) {
+      title = site.title || title; artist = site.artist || artist; knownKey = site.key || knownKey; text = site.text;
+    }
     var clean = Core.normalizeText(String(text || '').slice(0, 60000)).replace(/^\n+/, '');
     if (!clean.trim()) { toast('Não encontrei texto para importar.'); return; }
     var key = knownKey || '';

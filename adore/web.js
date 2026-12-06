@@ -16,7 +16,7 @@
     return box;
   }
   function importPanel() {
-    var box = panel('Importar', '<p>Cole o conteúdo de um backup ou de uma cifra.</p><textarea></textarea>' +
+    var box = panel('Importar', '<p>Abra a cifra no site (por exemplo, louvorescifrados.com.br), selecione todo o texto da página, copie e cole aqui. O cabeçalho e o rodapé do site são removidos. Também serve para backups.</p><textarea></textarea>' +
       '<button class="btn block" data-web="ok">Importar texto colado</button><p>Ou escolha um arquivo:</p><input type="file">');
     function run(text, name) {
       if (!text.trim()) return;
@@ -46,6 +46,19 @@
     e.preventDefault();
     if (act === 'import') importPanel(); else exportPanel();
   }, true);
+
+  // o botão de PDF não existe aqui: vira "Colar cifra"
+  function swapButtons() {
+    var list = document.querySelectorAll('[data-act=pdf]');
+    for (var i = 0; i < list.length; i++) {
+      var b = list[i];
+      b.setAttribute('data-act', 'import');
+      var last = b.lastChild;
+      if (last && last.nodeType === 3) last.nodeValue = 'Colar cifra';
+    }
+  }
+  swapButtons();
+  new MutationObserver(swapButtons).observe(document.getElementById('screen'), { childList: true, subtree: true });
 
   var cache = window.applicationCache;
   if (cache) {

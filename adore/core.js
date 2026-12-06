@@ -173,6 +173,36 @@
     };
   }
 
+  /**
+   * Texto copiado da página inteira do site Louvores Cifrados: tira o cabeçalho
+   * (título, artista, tom, botões) e o rodapé (acordes, aulas, links).
+   * Devolve null quando o texto não parece vir de lá.
+   */
+  function siteText(text) {
+    var lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    var footer = /^\s*(ACORDES NO (TECLADO|VIOL[ÃA]O)|ENVIAR CORRE[ÇC][ÃA]O|Enviar corre[çc][ãa]o desta cifra|VIDEOAULAS)\s*$/;
+    var head = -1, i;
+    for (i = 0; i < lines.length && i < 12; i++) if (/^\s*CIFRA PARA\b/i.test(lines[i])) { head = i; break; }
+    var end = lines.length;
+    for (i = Math.max(head, 0); i < lines.length; i++) if (footer.test(lines[i])) { end = i; break; }
+    if (head < 0 && end === lines.length) return null;
+    var title = '', artist = '', key = '', start = 0;
+    if (head >= 0) {
+      var meta = [];
+      for (i = head + 1; i < Math.min(lines.length, head + 40); i++) {
+        var t = lines[i].trim();
+        if (/^Original$/i.test(t)) { start = i + 1; break; }
+        var k = /^Tom:\s*([A-G][#b]?m?)\s*$/i.exec(t);
+        if (k) key = k[1];
+        else if (t && !/^(Ano:|N[ií]vel:|TOM ATUAL$|½ tom$|[♯♭] |Simplificar|Acordes completos)/i.test(t) && !/^[A-G][#b]?m?$/.test(t)) meta.push(t);
+      }
+      title = meta[0] || '';
+      artist = meta[1] || '';
+    }
+    var body = lines.slice(start, end).join('\n').replace(/^\s*\n/, '');
+    return { title: title, artist: artist, key: key, text: body };
+  }
+
   /** Normaliza texto colado/importado: tabs, ChordPro, linhas em excesso. */
   function normalizeText(text) {
     var lines = String(text || '').replace(/\r\n?/g, '\n').replace(/ /g, ' ').split('\n');
@@ -480,7 +510,7 @@
     useFlats: useFlats,
     simplifyChord: simplifyChord,
     mapChords: mapChords,
-    textSong: textSong, normalizeText: normalizeText,
+    textSong: textSong, normalizeText: normalizeText, siteText: siteText,
     parse: parse,
     wrapPair: wrapPair,
     detectKey: detectKey,
