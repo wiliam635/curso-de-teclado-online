@@ -1,4 +1,4 @@
-/* Adore Chords — lógica musical pura (sem DOM). Usada pelo app e pelos testes. */
+/* Louvores Cifrados — lógica musical pura (sem DOM). Usada pelo app e pelos testes. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.Core = factory();

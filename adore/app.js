@@ -1,4 +1,4 @@
-/* Adore Chords — interface. Os dados ficam somente no aparelho. */
+/* Louvores Cifrados — interface. Os dados ficam somente no aparelho. */
 (function () {
   'use strict';
 
@@ -32,10 +32,10 @@
   };
   function icon(name) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + P[name] + '</svg>'; }
   function brand(small) {
-    return '<div class="brand' + (small ? ' small' : '') + '" role="img" aria-label="Adore Chords">' +
+    return '<div class="brand' + (small ? ' small' : '') + '" role="img" aria-label="Louvores Cifrados">' +
       '<svg viewBox="0 0 64 70"><path class="pick" d="M32 68C18 54 4 36 4 21C4 8 16 3 32 3s28 5 28 18c0 15-14 33-28 47Z"/>' +
       '<ellipse class="note" cx="27" cy="38" rx="7" ry="5.5"/><path class="stem" stroke-linecap="round" d="M34 38V15c3 7 11 7 11 15"/></svg>' +
-      '<span class="words"><strong>Adore</strong><small>chords</small></span></div>';
+      '<span class="words"><strong>Louvores</strong><small>cifrados</small></span></div>';
   }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -52,7 +52,7 @@
       text: '[Verso 1]\nG              G7       C        G\nAmazing grace, how sweet the sound\n                         D\nThat saved a wretch like me\nG           G7        C         G\nI once was lost, but now am found\n      Em       D      G\nWas blind, but now I see\n\n[Verso 2]\nG                 G7        C           G\n\'Twas grace that taught my heart to fear\n                          D\nAnd grace my fears relieved\nG            G7        C       G\nHow precious did that grace appear\n    Em       D       G\nThe hour I first believed'
     },
     {
-      id: 'exemplo-guia', title: 'Guia rápido', artist: 'Adore Chords', key: 'C',
+      id: 'exemplo-guia', title: 'Guia rápido', artist: 'Louvores Cifrados', key: 'C',
       text: '[Intro]\nC  G/B  Am7  F7M\n\n[Verso]\nC                      Am7\nToque num acorde para ver o desenho\nF7M                    G4  G\nUse os botões de tom e de letra\n\n[Refrão]\nC           G/B         Am7\nAperte o play e a tela rola sozinha\nF7M            G             C\nSuas mãos ficam livres para tocar'
     }
   ];
@@ -266,13 +266,15 @@
       $('#results').innerHTML = '<p class="hint">Digite o nome da música ou artista. Se a cifra ainda não estiver salva, busque na internet e importe.</p>' +
         '<div class="homeactions"><button class="btn soft" data-act="new">' + icon('plus') + 'Nova cifra</button>' +
         '<button class="btn soft" data-act="pdf">' + icon('file') + 'Importar PDF</button>' +
+        '<button class="btn soft" data-act="site">' + icon('music') + 'Biblioteca do site</button>' +
         '<button class="btn soft" data-act="web">' + icon('globe') + 'Buscar na internet</button></div>';
       return;
     }
     var found = Core.searchSongs(data.songs, q);
     $('#results').innerHTML = '<div class="list">' + found.map(function (s) { return songItem(s); }).join('') + '</div>' +
       (found.length ? '' : '<p class="hint">Nenhuma cifra salva com esse nome.</p>') +
-      '<button class="btn block" data-act="web">' + icon('globe') + 'Buscar na internet</button>' +
+      '<button class="btn block" data-act="site">' + icon('music') + 'Procurar na biblioteca do site</button>' +
+      '<button class="btn soft block" data-act="web">' + icon('globe') + 'Buscar na internet</button>' +
       '<button class="btn soft block" data-act="new">' + icon('plus') + 'Criar esta cifra</button>' +
       '<button class="btn soft block" data-act="pdf">' + icon('file') + 'Importar PDF</button>';
   }
@@ -550,7 +552,7 @@
       '<div class="card"><h2>Backup</h2><p>Suas cifras ficam neste aparelho. Exporte um arquivo para guardar ou levar para outro celular.</p>' +
       '<button class="btn block" data-act="export">Exportar tudo</button><button class="btn soft block" data-act="import">Importar backup, TXT ou PDF</button></div>' +
       '<div class="card"><h2>Pedal Bluetooth</h2><p>Pareie o pedal nas configurações do Android. Na cifra: setas para cima/baixo ou Page Up/Down rolam a página; setas laterais trocam de música; Espaço ou Enter liga a rolagem automática.</p></div>' +
-      '<div class="card"><h2>Adore Chords</h2><p>Versão ' + esc(native ? native.version() : 'web') + ' · sem anúncios, sem conta. Funciona sem internet.</p></div></div></div>';
+      '<div class="card"><h2>Louvores Cifrados</h2><p>Versão ' + esc(native ? native.version() : 'web') + ' · sem anúncios, sem conta. Funciona sem internet.</p></div></div></div>';
     screenEl.querySelectorAll('[data-set]').forEach(function (el) {
       el.addEventListener('change', function () {
         st[el.dataset.set] = el.type === 'checkbox' ? el.checked : el.value;
@@ -592,7 +594,7 @@
     var d = null;
     try { d = JSON.parse(text); } catch (e) { d = null; }
     if (!d || d.app !== 'adorechords') {
-      if (/^\s*\{\s*"/.test(text)) { toast('Este arquivo não é um backup do Adore Chords.'); return; }
+      if (/^\s*\{\s*"/.test(text)) { toast('Este arquivo não é um backup do Louvores Cifrados.'); return; }
       var fromSite = Core.siteText(text);
       var song = fromSite && fromSite.text.trim() ? fromSite : Core.textSong(name, text);
       openImported(song.title || String(name || '').replace(/\.[a-z0-9]{1,5}$/i, ''), song.text, song.artist, song.key);
@@ -894,8 +896,173 @@
     }
   }
 
+
+  /* ---------- Biblioteca do site (louvorescifrados.com.br) ---------- */
+  var API = window.ADORE_API || 'https://louvorescifrados.com.br/api/adore';
+  var CAT_KEY = 'adorechords.catalogo';
+  var httpWait = {};
+  /** GET com resposta em texto. No Android passa pela ponte nativa (a página local não tem CORS). */
+  function httpGet(url, cb) {
+    if (native && typeof native.httpGet === 'function') {
+      var id = uid();
+      httpWait[id] = cb;
+      native.httpGet(url, id);
+      return;
+    }
+    fetch(url, { headers: { Accept: 'application/json' } }).then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.text();
+    }).then(function (t) { cb(null, t); }, function (e) { cb(e || new Error('rede')); });
+  }
+  function onHttp(id, ok, text) {
+    var cb = httpWait[id];
+    delete httpWait[id];
+    if (cb) cb(ok ? null : new Error(String(text || 'rede')), ok ? text : '');
+  }
+  function getJson(url, cb) {
+    httpGet(url, function (err, text) {
+      if (err) return cb(err);
+      try { cb(null, JSON.parse(text)); } catch (e) { cb(new Error('resposta inválida')); }
+    });
+  }
+  var catalog = null;
+  function loadCatalog() {
+    if (catalog) return catalog;
+    try { catalog = JSON.parse(localStorage.getItem(CAT_KEY) || 'null'); } catch (e) { catalog = null; }
+    return catalog;
+  }
+  function siteSongId(path) {
+    var h = 5381, i;
+    for (i = 0; i < path.length; i++) h = ((h * 33) ^ path.charCodeAt(i)) >>> 0;
+    return 'site-' + h.toString(36) + '-' + path.length.toString(36);
+  }
+  function fixed(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  function siteSearch(q, limit) {
+    var c = loadCatalog();
+    if (!c) return [];
+    var words = fixed(q).split(/\s+/).filter(Boolean), out = [], i, it, hay, ok, w;
+    for (i = 0; i < c.itens.length && out.length < limit; i++) {
+      it = c.itens[i];
+      hay = fixed(it[1] + ' ' + it[2]);
+      ok = true;
+      for (w = 0; w < words.length; w++) if (hay.indexOf(words[w]) < 0) { ok = false; break; }
+      if (ok) out.push(it);
+    }
+    return out;
+  }
+  function siteHave(it) { return !!songById(siteSongId(it[4])); }
+
+  VIEWS.site = function (v) {
+    var c = loadCatalog();
+    screenEl.innerHTML = '<div class="scroll"><div class="page"><div class="head"><button class="iconbtn" data-act="back" aria-label="Voltar">' + icon('back') + '</button><h1>Biblioteca do site</h1></div>' +
+      '<div class="searchrow"><div class="searchbox">' + icon('search') +
+      '<input id="sq" type="search" autocomplete="off" placeholder="Música ou artista" value="' + esc(v.query || '') + '"></div></div>' +
+      '<p class="hint" id="sinfo"></p><div id="slist"></div>' +
+      '<div class="card"><button class="btn soft block" data-act="site-refresh">' + (c ? 'Atualizar lista do site' : 'Baixar a lista do site') + '</button></div></div></div>';
+    $('#sq').addEventListener('input', function () { v.query = this.value; siteList(v); });
+    siteList(v);
+    if (!c && !v.loading) siteRefresh(v);
+  };
+  function siteList(v) {
+    var c = loadCatalog(), box = $('#slist'), info = $('#sinfo');
+    if (!box) return;
+    if (!c) { info.textContent = v.loading ? 'Baixando a lista de cifras do site…' : (v.error || 'A lista do site ainda não foi baixada.'); box.innerHTML = ''; return; }
+    var q = (v.query || '').trim();
+    var found = siteSearch(q, q ? 60 : 30);
+    v.found = found;
+    info.textContent = c.itens.length + ' cifras no site' + (c.em ? ' · lista de ' + c.em : '') + (q ? '' : ' · digite para buscar');
+    box.innerHTML = '<div class="list">' + found.map(function (it, i) {
+      var have = siteHave(it);
+      return '<div class="item"><button class="main" data-act="' + (have ? 'open' : 'site-get') + '" data-id="' + (have ? siteSongId(it[4]) : i) + '"><strong>' + esc(it[1]) +
+        '</strong><small>' + esc(it[2] || 'Artista não informado') + (it[3] ? ' · ' + esc(it[3]) : '') + '</small></button>' +
+        '<span class="badge">' + (have ? '✓ salva' : 'Baixar') + '</span></div>';
+    }).join('') + '</div>' + (q && found.length ? '<button class="btn block" data-act="site-all">Baixar estas ' + found.length + ' cifras</button>' : '') +
+      (q && !found.length ? '<p class="hint">Nada encontrado no site.</p>' : '');
+  }
+  function siteRefresh(v) {
+    v = v || current();
+    v.loading = true; v.error = '';
+    siteList(v);
+    getJson(API + '/catalogo', function (err, d) {
+      v.loading = false;
+      if (err || !d || !Array.isArray(d.itens)) {
+        v.error = 'Não consegui acessar o site agora. Confira a internet e tente de novo.';
+        if (current() === v && $('#sinfo')) siteList(v);
+        return;
+      }
+      catalog = {
+        versao: d.versao || '', em: new Date().toLocaleDateString('pt-BR'),
+        itens: d.itens.filter(function (x) { return x && x.caminho && x.titulo; }).map(function (x) {
+          return [String(x.id || x.caminho), String(x.titulo), String(x.artista || ''), String(x.tom || ''), String(x.caminho)];
+        })
+      };
+      try { localStorage.setItem(CAT_KEY, JSON.stringify(catalog)); } catch (e) { toast('Sem espaço para guardar a lista do site.'); }
+      if (current() === v) render();
+    });
+  }
+  /** Baixa uma cifra e guarda como música normal do app. cb(erro) */
+  function siteFetch(it, cb) {
+    getJson(API + '/cifra?path=' + encodeURIComponent(it[4]), function (err, d) {
+      if (err || !d || typeof d.texto !== 'string' || !d.texto.trim()) return cb(err || new Error('vazia'));
+      var song = cleanSong({
+        id: siteSongId(it[4]), title: d.titulo || it[1], artist: d.artista || it[2], key: d.tom || it[3],
+        text: Core.normalizeText(d.texto)
+      });
+      if (!song) return cb(new Error('inválida'));
+      var old = songById(song.id);
+      if (old) { old.title = song.title; old.artist = song.artist; old.key = song.key || old.key; old.text = song.text; }
+      else data.songs.push(song);
+      cb(null);
+    });
+  }
+  function siteGetMany(items) {
+    var todo = items.filter(function (it) { return !siteHave(it); }), total = todo.length, done = 0, fail = 0, next = 0, cancelled = false;
+    if (!total) { toast('Estas cifras já estão salvas.'); return; }
+    function paint() {
+      var el = $('#sprog');
+      if (el) el.textContent = (done + fail) + ' de ' + total + (fail ? ' · ' + fail + ' falharam' : '');
+    }
+    sheet('<h2>Baixando cifras</h2><p id="sprog"></p><button class="btn soft block" id="scancel">Parar</button>');
+    $('#scancel').onclick = function () { cancelled = true; finish(); };
+    function finish() {
+      save();
+      closeSheet();
+      if (current().name === 'site') render();
+      toast(done + (done === 1 ? ' cifra salva' : ' cifras salvas') + (fail ? ' · ' + fail + ' falharam' : '') + '. Já funcionam sem internet.');
+    }
+    function pump() {
+      if (cancelled) return;
+      if (next >= total) { if (done + fail >= total) finish(); return; }
+      var it = todo[next++];
+      siteFetch(it, function (err) {
+        if (err) fail++; else done++;
+        paint();
+        if (!cancelled) { if (done % 20 === 0) save(); pump(); }
+      });
+    }
+    paint();
+    pump(); pump(); pump();
+  }
+
   /* ---------- Ações ---------- */
   var ACTIONS = {
+    site: function () { go({ name: 'site', query: '' }); },
+    'site-refresh': function () { siteRefresh(); },
+    'site-get': function (el) {
+      var v = current(), it = v.found && v.found[+el.dataset.id];
+      if (!it) return;
+      toast('Baixando…');
+      siteFetch(it, function (err) {
+        if (err) { toast('Não consegui baixar esta cifra. Tente de novo.'); return; }
+        save(); toast('Salva. Funciona sem internet.');
+        if (current() === v) siteList(v);
+      });
+    },
+    'site-all': function () {
+      var v = current();
+      if (!v.found || !v.found.length) return;
+      confirmSheet('Baixar cifras?', 'Serão baixadas até ' + v.found.length + ' cifras para usar sem internet.', 'Baixar', function () { siteGetMany(v.found); });
+    },
     tab: function (el) { closeSheet(); tab(el.dataset.id); },
     back: function () { back(); },
     close: closeSheet,
@@ -1018,8 +1185,8 @@
     },
     'export': function () {
       var content = exportPayload(data.songs, data.setlists);
-      if (native) native.exportFile(fileName('adore-chords-backup'), content);
-      else download(fileName('adore-chords-backup'), content);
+      if (native) native.exportFile(fileName('louvores-cifrados-backup'), content);
+      else download(fileName('louvores-cifrados-backup'), content);
     },
     'import': function () { if (native) native.pickFile('*/*'); else chooseFile(''); },
     pdf: function () { if (native) native.pickFile('application/pdf'); else chooseFile('.pdf,application/pdf'); },
@@ -1095,6 +1262,7 @@
     importTexts: importTexts,
     importPdf: importPdf,
     importSong: openImported,
+    http: onHttp,
     flush: flush,
     keyboard: function (open) { document.body.classList.toggle('typing', !!open); },
     toast: toast
