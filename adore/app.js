@@ -898,7 +898,7 @@
 
 
   /* ---------- Biblioteca do site (louvorescifrados.com.br) ---------- */
-  var API = window.ADORE_API || 'https://louvorescifrados.com.br/api/adore';
+  var API = window.ADORE_API || 'https://www.louvorescifrados.com.br/api/adore';
   var CAT_KEY = 'adorechords.catalogo';
   var httpWait = {};
   /** GET com resposta em texto. No Android passa pela ponte nativa (a página local não tem CORS). */
@@ -1000,19 +1000,23 @@
       if (current() === v) render();
     });
   }
-  /** Baixa uma cifra e guarda como música normal do app. cb(erro) */
+  /** Guarda a cifra recebida do site como música normal do app. */
+  function siteStore(it, d) {
+    if (!d || typeof d.texto !== 'string' || !d.texto.trim()) return false;
+    var song = cleanSong({
+      id: siteSongId(it[4]), title: d.titulo || it[1], artist: d.artista || it[2], key: d.tom || it[3],
+      text: Core.normalizeText(d.texto)
+    });
+    if (!song) return false;
+    var old = songById(song.id);
+    if (old) { old.title = song.title; old.artist = song.artist; old.key = song.key || old.key; old.text = song.text; }
+    else data.songs.push(song);
+    return true;
+  }
+  /** Baixa uma cifra. cb(erro) */
   function siteFetch(it, cb) {
     getJson(API + '/cifra?path=' + encodeURIComponent(it[4]), function (err, d) {
-      if (err || !d || typeof d.texto !== 'string' || !d.texto.trim()) return cb(err || new Error('vazia'));
-      var song = cleanSong({
-        id: siteSongId(it[4]), title: d.titulo || it[1], artist: d.artista || it[2], key: d.tom || it[3],
-        text: Core.normalizeText(d.texto)
-      });
-      if (!song) return cb(new Error('inválida'));
-      var old = songById(song.id);
-      if (old) { old.title = song.title; old.artist = song.artist; old.key = song.key || old.key; old.text = song.text; }
-      else data.songs.push(song);
-      cb(null);
+      cb(err || (siteStore(it, d) ? null : new Error('vazia')));
     });
   }
   function siteGetMany(items) {
@@ -1030,18 +1034,29 @@
       if (current().name === 'site') render();
       toast(done + (done === 1 ? ' cifra salva' : ' cifras salvas') + (fail ? ' · ' + fail + ' falharam' : '') + '. Já funcionam sem internet.');
     }
+    var BATCH = 40, pos = 0, running = 0;
     function pump() {
       if (cancelled) return;
-      if (next >= total) { if (done + fail >= total) finish(); return; }
-      var it = todo[next++];
-      siteFetch(it, function (err) {
-        if (err) fail++; else done++;
-        paint();
-        if (!cancelled) { if (done % 20 === 0) save(); pump(); }
+      if (pos >= total) { if (!running) finish(); return; }
+      var part = todo.slice(pos, pos + BATCH), byPath = {};
+      pos += BATCH; running++;
+      part.forEach(function (it) { byPath[it[4]] = it; });
+      getJson(API + '/lote?ids=' + part.map(function (it) { return encodeURIComponent(it[4]); }).join(','), function (err, d) {
+        running--;
+        var got = 0;
+        if (!err && d && Array.isArray(d.itens)) {
+          d.itens.forEach(function (x) {
+            var it = x && byPath[x.id];
+            if (it && siteStore(it, x)) { got++; delete byPath[x.id]; }
+          });
+        }
+        done += got; fail += part.length - got;
+        paint(); save();
+        if (!cancelled) pump();
       });
     }
     paint();
-    pump(); pump(); pump();
+    pump(); pump();
   }
 
   /* ---------- Ações ---------- */
