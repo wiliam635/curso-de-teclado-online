@@ -147,7 +147,7 @@ label.field textarea { font-family: 'Roboto Mono', 'Droid Sans Mono', ui-monospa
 .switch input { width: 22px; height: 22px; accent-color: var(--primary); }
 
 /* Sobreposições */
-#overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: rgba(30, 8, 16, .55); }
+#overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: rgba(30, 8, 16, .55); }
 .sheet { width: 100%; max-width: 560px; max-height: 86%; overflow-y: auto; background: var(--surface); border-radius: 22px 22px 0 0; padding: 20px 18px 24px; }
 .sheet h2 { font-size: 17px; margin-bottom: 12px; }
 .sheet .item { background: var(--bg); }
@@ -160,7 +160,7 @@ label.field textarea { font-family: 'Roboto Mono', 'Droid Sans Mono', ui-monospa
 .tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
 .tabs button { padding: 8px 12px; border-radius: 20px; background: var(--soft); font-size: 13px; }
 .tabs button.on { background: var(--primary); color: var(--on-primary); }
-.voice { position: absolute; inset: 0; background: rgba(52, 12, 28, .96); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 30px; text-align: center; }
+.voice { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(52, 12, 28, .96); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 30px; text-align: center; }
 .voice .ask { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; }
 .voice .help { width: 30px; height: 30px; border-radius: 50%; background: #e0ac45; display: grid; place-items: center; font-weight: 800; color: #3a1423; }
 .voice .orb { width: 78px; height: 78px; border-radius: 50%; background: #e0ac45; display: grid; place-items: center; color: #3a1423; }
