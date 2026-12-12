@@ -77,12 +77,31 @@
       reader.readAsText(file);
     };
   }
+  // O Safari antigo não salva nem abre arquivos: a setlist e o backup viajam como texto.
+  function textPanel(title, content) {
+    var box = panel(title, '<p>Toque em <b>Copiar</b> e cole em uma Nota, e-mail ou WhatsApp. Para carregar, use ' +
+      '<b>Carregar setlist salva</b> na aba Setlist e cole o texto.</p>' +
+      '<button class="btn block" data-web="copy">Copiar</button><p data-web="status"></p><textarea></textarea>');
+    var area = box.querySelector('textarea');
+    area.value = content;
+    box.querySelector('[data-web=copy]').onclick = function () {
+      var ok = false;
+      area.focus();
+      area.setSelectionRange(0, area.value.length);
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      box.querySelector('[data-web=status]').textContent = ok ? 'Copiado.' : 'Toque e segure no texto, escolha Selecionar Tudo e Copiar.';
+    };
+  }
+  window.webShare = function (content) {
+    var sheet = document.getElementById('overlay');
+    if (sheet) sheet.hidden = true;
+    textPanel('Salvar setlist ou cifra', content);
+  };
   function exportPanel() {
     window.App.flush();
     var data = JSON.parse(localStorage.getItem(STORE) || '{}');
-    var box = panel('Backup', '<p>Selecione tudo, copie e guarde em uma nota ou e-mail.</p><textarea readonly></textarea>');
-    box.querySelector('textarea').value = JSON.stringify({ app: 'adorechords', version: 1,
-      songs: data.songs || [], setlists: data.setlists || [] });
+    textPanel('Backup', JSON.stringify({ app: 'adorechords', version: 1,
+      songs: data.songs || [], setlists: data.setlists || [] }));
   }
   document.addEventListener('click', function (e) {
     var el = e.target.closest && e.target.closest('[data-act]');
@@ -110,8 +129,21 @@
   if (cache) {
     cache.addEventListener('cached', function () { window.App.toast('Pronto para usar sem internet.'); });
     cache.addEventListener('updateready', function () { window.App.toast('Atualização baixada. Feche e abra o app.'); });
-    cache.addEventListener('error', function () {
-      if (navigator.onLine) window.App.toast('Não foi possível guardar para uso sem internet.');
+    // Diagnóstico: mostra em que ponto a gravação parou, para mandar uma foto.
+    var steps = [];
+    ['checking', 'downloading', 'progress', 'noupdate', 'obsolete'].forEach(function (name) {
+      cache.addEventListener(name, function (e) {
+        var t = name === 'progress' ? 'progress ' + e.loaded + '/' + e.total : name;
+        if (name === 'progress') steps = steps.filter(function (x) { return x.indexOf('progress') !== 0; });
+        steps.push(t);
+      });
+    });
+    cache.addEventListener('error', function (e) {
+      if (!navigator.onLine) return;
+      var info = ['etapas: ' + (steps.join(', ') || 'nenhuma'), 'estado: ' + cache.status,
+        'aberto pelo: ' + (navigator.standalone ? 'ícone' : 'navegador')];
+      ['reason', 'status', 'url', 'message'].forEach(function (k) { if (e && e[k]) info.push(k + ': ' + e[k]); });
+      window.alert('Não foi possível guardar para uso sem internet.\n\n' + info.join('\n'));
     });
   }
 })();

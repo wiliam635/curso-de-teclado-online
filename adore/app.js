@@ -71,7 +71,7 @@
       tr: Math.round(num(s.tr, -11, 11, 0)),
       capo: Math.round(num(s.capo, 0, 11, 0)),
       simple: !!s.simple,
-      speed: num(s.speed, 0.25, 4, 1),
+      speed: num(s.speed, 0.1, 4, 1),
       font: s.font ? num(s.font, 10, 30, 14) : 0,
       updated: num(s.updated, 0, 1e15, Date.now())
     };
@@ -271,8 +271,14 @@
       return;
     }
     var found = Core.searchSongs(data.songs, q);
+    var site = loadCatalog() ? siteSearch(q, 40).filter(function (it) { return !siteHave(it); }).slice(0, 12) : [];
+    v.found = site;
     $('#results').innerHTML = '<div class="list">' + found.map(function (s) { return songItem(s); }).join('') + '</div>' +
       (found.length ? '' : '<p class="hint">Nenhuma cifra salva com esse nome.</p>') +
+      (site.length ? '<h2 class="subh">Na biblioteca do site</h2><div class="list">' + site.map(function (it, i) {
+        return '<div class="item"><button class="main" data-act="site-get" data-id="' + i + '"><strong>' + esc(it[1]) + '</strong><small>' +
+          esc(it[2] || 'Artista não informado') + (it[3] ? ' · ' + esc(it[3]) : '') + '</small></button><span class="badge">Baixar</span></div>';
+      }).join('') + '</div>' : '') +
       '<button class="btn block" data-act="site">' + icon('music') + 'Procurar na biblioteca do site</button>' +
       '<button class="btn soft block" data-act="web">' + icon('globe') + 'Buscar na internet</button>' +
       '<button class="btn soft block" data-act="new">' + icon('plus') + 'Criar esta cifra</button>' +
@@ -302,6 +308,7 @@
   VIEWS.setlists = function () {
     screenEl.innerHTML = '<div class="brandbar">' + brand(true) + '</div><div class="scroll"><div class="page"><div class="head"><h1>Setlists</h1>' +
       '<button class="btn" data-act="set-new">' + icon('plus') + 'Nova</button></div>' +
+      '<button class="btn soft block" data-act="import">' + icon('folder') + 'Carregar setlist salva</button>' +
       (data.setlists.length ? '<div class="list">' + data.setlists.map(function (l) {
         return '<div class="item"><button class="main" data-act="set-open" data-id="' + l.id + '"><strong>' + esc(l.name) +
           '</strong><small>' + l.songs.length + (l.songs.length === 1 ? ' música' : ' músicas') + '</small></button></div>';
@@ -361,8 +368,6 @@
       '<button class="iconbtn" data-act="tr" data-i="1" aria-label="Subir meio tom">' + icon('plus') + '</button></div>' +
       '<div class="group"><button class="iconbtn small-t" data-act="font" data-i="-1" aria-label="Diminuir letra">T</button><span class="fontval">' + font + '</span>' +
       '<button class="iconbtn big-t" data-act="font" data-i="1" aria-label="Aumentar letra">T</button>' +
-      '<button class="iconbtn" id="playbtn" data-act="scroll" aria-label="Rolagem automática">' + icon('play') + '</button>' +
-      '<button class="speed" data-act="speed" aria-label="Velocidade da rolagem">' + s.speed + 'x</button>' +
       '<button class="pillbtn' + (s.simple ? ' on' : '') + '" data-act="simple-bar" aria-pressed="' + !!s.simple + '" aria-label="Simplificar acordes">' + (s.simple ? 'Acordes completos' : 'Simplificar') + '</button>' +
       '<button class="iconbtn' + (data.settings.dark ? ' on' : '') + '" data-act="dark" aria-label="Modo escuro">' + icon('moon') + '</button></div></div>' +
       '<div class="scroll" id="songscroll"><div class="page songpage">' +
@@ -379,10 +384,16 @@
       (l ? '<div class="setnav">' + (v.index > 0 ? '<button class="btn soft" data-act="step" data-i="-1">Anterior</button>' : '') +
         (v.index < l.songs.length - 1 ? '<button class="btn" data-act="step" data-i="1">Próxima</button>' : '') + '</div>' : '') +
       '</div></div>' +
+      '<div class="playbar"><button class="pbtn" data-act="speed" data-i="-1" aria-label="Rolar mais devagar">−</button>' +
+      '<span class="pval"><small>Velocidade</small><strong id="speedval">' + speedLabel(s) + '</strong></span>' +
+      '<button class="pbtn" data-act="speed" data-i="1" aria-label="Rolar mais rápido">+</button>' +
+      '<button class="pbtn pplay" id="playbtn" data-act="scroll" aria-label="Rolagem automática">' + icon('play') + '</button></div>' +
       (document.body.classList.contains('stage') ? '<button class="iconbtn on stage-exit" data-act="stage" aria-label="Sair do modo palco">' + icon('x') + '</button>' : '');
     drawChart(s);
     bindSongGestures();
   };
+
+  function speedLabel(s) { return Math.round(s.speed * 100) + '%'; }
 
   function chordHtml(line) {
     return line.split(/(\s+)/).map(function (tok) {
@@ -587,6 +598,7 @@
   function shareData(name, songs, setlists) {
     var content = exportPayload(songs, setlists);
     if (native) native.shareFile(fileName(name), content);
+    else if (window.webShare) window.webShare(content);
     else download(fileName(name), content);
   }
 
@@ -1070,7 +1082,7 @@
       siteFetch(it, function (err) {
         if (err) { toast('Não consegui baixar esta cifra. Tente de novo.'); return; }
         save(); toast('Salva. Funciona sem internet.');
-        if (current() === v) siteList(v);
+        if (current() === v) { if (v.name === 'search') results(v); else siteList(v); }
       });
     },
     'site-all': function () {
@@ -1140,10 +1152,9 @@
     },
     scroll: toggleScroll,
     speed: function (el) {
-      var steps = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3];
       var s = songContext().song;
-      s.speed = steps.find(function (x) { return x > s.speed; }) || steps[0];
-      el.textContent = s.speed + 'x'; save();
+      s.speed = Math.min(400, Math.max(10, Math.round(s.speed * 10) * 10 + 10 * +el.dataset.i)) / 100;
+      $('#speedval').textContent = speedLabel(s); save();
     },
     dark: function () { data.settings.dark = !data.settings.dark; save(); redraw(); },
     fav: function () { var s = songContext().song; s.fav = !s.fav; save(); redraw(); },

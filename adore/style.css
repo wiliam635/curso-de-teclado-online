@@ -147,7 +147,7 @@ label.field textarea { font-family: 'Roboto Mono', 'Droid Sans Mono', ui-monospa
 .switch input { width: 22px; height: 22px; accent-color: var(--primary); }
 
 /* Sobreposições */
-#overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: rgba(30, 8, 16, .55); }
+#overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: rgba(30, 8, 16, .55); }
 .sheet { width: 100%; max-width: 560px; max-height: 86%; overflow-y: auto; background: var(--surface); border-radius: 22px 22px 0 0; padding: 20px 18px 24px; }
 .sheet h2 { font-size: 17px; margin-bottom: 12px; }
 .sheet .item { background: var(--bg); }
@@ -160,7 +160,7 @@ label.field textarea { font-family: 'Roboto Mono', 'Droid Sans Mono', ui-monospa
 .tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
 .tabs button { padding: 8px 12px; border-radius: 20px; background: var(--soft); font-size: 13px; }
 .tabs button.on { background: var(--primary); color: var(--on-primary); }
-.voice { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(52, 12, 28, .96); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 30px; text-align: center; }
+.voice { position: absolute; inset: 0; background: rgba(52, 12, 28, .96); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 30px; text-align: center; }
 .voice .ask { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; }
 .voice .help { width: 30px; height: 30px; border-radius: 50%; background: #e0ac45; display: grid; place-items: center; font-weight: 800; color: #3a1423; }
 .voice .orb { width: 78px; height: 78px; border-radius: 50%; background: #e0ac45; display: grid; place-items: center; color: #3a1423; }
@@ -179,3 +179,15 @@ label.field textarea { font-family: 'Roboto Mono', 'Droid Sans Mono', ui-monospa
 .swatch i { width: 18px; height: 18px; border-radius: 50%; display: inline-block; }
 .swatch i + i { margin-left: -10px; }
 input[type=color] { width: 100%; height: 42px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+
+.subh { font-size: 15px; margin: 18px 0 8px; color: var(--muted); }
+
+/* Barra de rolagem: botões grandes para usar tocando */
+.playbar { display: flex; flex: none; align-items: center; justify-content: center; padding: 8px 10px; background: var(--surface); border-top: 1px solid var(--line); }
+.pbtn { width: 68px; height: 56px; flex: none; border-radius: 16px; background: var(--soft); font-size: 32px; font-weight: 700; line-height: 1; margin: 0 6px; display: flex; align-items: center; justify-content: center; }
+.pbtn.pplay { width: auto; flex: 1; max-width: 180px; background: var(--primary); color: var(--on-primary); margin-left: 16px; }
+.pbtn.pplay svg { width: 30px; height: 30px; }
+.pval { min-width: 74px; text-align: center; line-height: 1.2; }
+.pval small { display: block; font-size: 10.5px; color: var(--muted); }
+.pval strong { font-size: 18px; }
+body.stage .stage-exit { bottom: 88px; }
